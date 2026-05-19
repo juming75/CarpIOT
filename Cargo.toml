@@ -1,0 +1,96 @@
+[package]
+name = "carp_iot_platform"
+version = "2.0.0"
+edition = "2024"
+authors = ["CarpIOT Team <team@carpiot.io>"]
+description = "CarpIOT 融合物联网平台 — 200万+设备接入 | 智能大模型分析 | 视频无缝融合"
+repository = "https://github.com/carp-iot/carp_iot_platform"
+license = "MIT"
+
+[dependencies]
+# ========== Web 框架 ==========
+axum = "0.8"
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "compression", "limit", "trace"] }
+tonic = "0.12"
+
+# ========== 异步运行时 ==========
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+
+# ========== 高性能数据结构 ==========
+dashmap = "6"
+scc = "2"
+
+# ========== 序列化 & 数据处理 ==========
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+datafusion = "43"
+arrow = "53"
+
+# ========== 消息队列 ==========
+rdkafka = "0.37"
+
+# ========== 数据库 ==========
+sqlx = { version = "0.8", features = [
+    "postgres", "runtime-tokio", "tls-rustls",
+    "chrono", "uuid", "json", "migrate"
+]}
+redis = { version = "0.27", features = ["tokio-comp", "cluster"] }
+clickhouse = "0.12"
+opendal = "0.50"
+
+# ========== LLM 推理 ==========
+candle = "0.8"
+candle-transformers = "0.8"
+tokenizers = "0.21"
+
+# ========== 视频处理 ==========
+gstreamer = "0.23"
+gstreamer-video = "0.23"
+reqwest = { version = "0.12", features = ["stream", "http2"] }
+
+# ========== 配置管理 ==========
+config = { version = "0.14", features = ["toml"] }
+
+# ========== 日志 & 可观测性 ==========
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+opentelemetry = "0.27"
+opentelemetry-otlp = "0.27"
+metrics = "0.24"
+metrics-exporter-prometheus = "0.16"
+
+# ========== 安全 ==========
+jsonwebtoken = "9"
+argon2 = "0.5"
+rand = "0.8"
+
+# ========== 工具库 ==========
+thiserror = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+base64 = "0.22"
+regex = "1"
+nix = "0.29"
+sysinfo = "0.32"
+
+# ========== AI & ML ==========
+ort = "2.0"
+tract = "0.21"
+linfa = "0.7"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+[features]
+default = ["video", "llm", "streaming"]
+video = []
+llm = []
+streaming = ["rdkafka"]
+cpp-kernel = []
+
+[workspace]

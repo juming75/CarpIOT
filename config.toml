@@ -1,0 +1,391 @@
+# ============================================================
+# CarpIOT — 融合物联网平台 配置文件 (v2.2)
+# 支持 200 万+ 设备接入 | 智能大模型分析 | 视频无缝融合 | 通讯系统无缝衔接 | 信创全栈兼容
+# 智慧城市三大基座: 融合物联网 ⨯ 融合视频 ⨯ 融合通讯
+# ============================================================
+
+# ========== 服务器配置 ==========
+[server]
+address = "0.0.0.0:8080"
+api_gateway_port = 443
+grpc_port = 50051
+workers = 8
+timeout = 30
+keep_alive = 120
+max_connections = 100000
+
+# ========== 数据库配置 ==========
+[database]
+# 数据库后端选择: postgres | kingbase | dameng | gaussdb | oceanbase
+backend = "postgres"
+
+# 主库连接
+url = "postgresql://postgres:password@localhost:5432/carp_iot_platform"
+# 达梦 DM8 示例: dameng://SYSDBA:password@localhost:5236/carp_iot_platform
+# 人大金仓示例: postgresql://system:password@localhost:54321/carp_iot_platform
+# GaussDB 示例: postgresql://jack:password@gaussdb:5432/carp_iot_platform
+# OceanBase 示例: mysql://root@localhost:2883/carp_iot_platform
+min_connections = 20
+max_connections = 200
+acquire_timeout = 5
+idle_timeout = 60
+
+# 只读副本
+[[database.replicas]]
+url = "postgresql://postgres:password@replica1:5432/carp_iot_platform"
+max_connections = 100
+
+[[database.replicas]]
+url = "postgresql://postgres:password@replica2:5432/carp_iot_platform"
+max_connections = 100
+
+# ========== 消息队列 (Kafka) ==========
+[kafka]
+bootstrap_servers = "kafka1:9092,kafka2:9092,kafka3:9092"
+consumer_group = "carp-iot-ingest"
+batch_size = 65536
+linger_ms = 10
+compression = "zstd"
+enable_idempotence = true
+
+[kafka.topics]
+raw_sensor_partitions = 64
+raw_vehicle_partitions = 32
+raw_video_partitions = 16
+event_bus_partitions = 64
+replication_factor = 3
+retention_days = 7
+
+# ========== 设备接入协议网关 ==========
+[gateway]
+binding_core = "auto"
+worker_threads = 16
+
+[gateway.tcp]
+enabled = true
+port = 9000
+ssl_port = 9001
+max_connections = 50000
+idle_timeout = 300
+heartbeat_interval = 30
+socket_buffer_size = 262144
+no_delay = true
+
+[gateway.mqtt]
+enabled = true
+port = 1883
+ssl_port = 8883
+max_connections = 100000
+session_expiry = 3600
+max_packet_size = 268435456
+
+[gateway.coap]
+enabled = true
+port = 5683
+dtls_port = 5684
+
+[gateway.websocket]
+enabled = true
+port = 9002
+ssl_port = 9003
+
+[gateway.gb28181]
+enabled = true
+sip_port = 5060
+sip_domain = "carpiot.com"
+media_port_range = "30000-31000"
+
+[gateway.jt1078]
+enabled = true
+tcp_port = 29000
+max_connections = 50000
+heartbeat_interval = 30
+idle_timeout = 300
+video_save_path = "recordings/jt1078"
+snapshot_save_path = "snapshots/jt1078"
+# 音视频编码: 0=音视频, 1=仅视频, 2=仅音频
+default_av_type = 0
+sim_keepalive_interval = 60
+
+# ========== 智能大模型 ==========
+[llm]
+enabled = true
+
+[llm.primary]
+model_name = "Qwen3.6-14B-Instruct-GGUF"
+model_path = "models/qwen3.6-14b-instruct-q4_k_m.gguf"
+model_type = "gguf"
+backend = "llama.cpp"
+max_tokens = 4096
+temperature = 0.1
+top_p = 0.9
+context_size = 8192
+gpu_layers = 40
+batch_size = 512
+inference_timeout_ms = 5000
+
+[llm.auxiliary]
+model_name = "DeepSeek-V4-Lite-GGUF"
+model_path = "models/deepseek-v4-lite-q4_k_m.gguf"
+model_type = "gguf"
+backend = "llama.cpp"
+max_tokens = 8192
+temperature = 0.3
+top_p = 0.9
+context_size = 16384
+gpu_layers = 30
+
+[llm.embedding]
+model_name = "bge-large-zh-v1.5"
+model_path = "models/bge-large-zh-v1.5.gguf"
+dimension = 1024
+
+# ========== RAG 知识库 ==========
+[rag]
+enabled = true
+vector_db_type = "pgvector"   # pgvector | milvus | qdrant
+top_k = 5
+chunk_size = 512
+chunk_overlap = 64
+retrieval_weights = { semantic = 0.7, bm25 = 0.3 }
+
+# ========== 存储配置 ==========
+[storage]
+metrics_storage = "timescaledb"
+alert_storage = "elasticsearch"
+log_storage = "clickhouse"
+backup_enabled = true
+backup_interval = 86400
+backup_path = "backups/"
+
+[storage.minio]
+endpoint = "http://minio:9000"
+bucket_videos = "carp-iot-videos"
+bucket_snapshots = "carp-iot-snapshots"
+bucket_archives = "carp-iot-archives"
+
+[storage.redis]
+urls = ["redis://redis-node1:6379", "redis://redis-node2:6379", "redis://redis-node3:6379"]
+enable_cluster = true
+max_connections = 300
+
+# ========== 视频流媒体配置 ==========
+[video]
+transcode_enabled = true
+snapshot_interval = 60
+snapshot_format = "jpeg"
+snapshot_quality = 85
+max_streams_per_node = 1000
+ai_analysis_enabled = true
+detection_interval_ms = 1000
+object_detection_model = "yolov8n"
+
+[video.transcode]
+gpu_acceleration = true
+output_codec = "h264"
+output_resolution = "1280x720"
+output_fps = 15
+hw_decode = true
+
+[video.streaming]
+# HLS 配置
+hls_segment_duration = 6
+hls_playlist_size = 10
+# WebRTC 配置
+webrtc_ice_servers = "stun:stun.l.google.com:19302"
+# 视频协议输出
+enabled_protocols = ["hls", "flv", "webrtc", "rtmp"]
+
+[video.ai]
+enabled = true
+object_detection = true
+plate_recognition = true
+face_detection = false
+behavior_analysis = false
+adas_warning = true
+
+# ========== 融合通讯系统 ==========
+[communication]
+enabled = true
+
+# SIP VoIP 配置 (FreeSWITCH)
+[communication.sip]
+enabled = true
+sip_udp_port = 5060
+sip_tcp_port = 5060
+sip_tls_port = 5061
+backend = "freeswitch"       # freeswitch | asterisk | kamailio
+freeswitch_host = "127.0.0.1"
+freeswitch_port = 8021       # Event Socket 端口
+freeswitch_password = "ClueCon"
+max_concurrent_calls = 5000
+call_record_enabled = true
+call_record_path = "recordings/calls"
+
+# 集群对讲 (PoC/MCPTT)
+[communication.ptt]
+enabled = true
+backend = "self-hosted"      # self-hosted | third-party
+udp_port_range = "20000-21000"
+max_groups = 2000
+max_members_per_group = 500
+ptt_timeout_sec = 30
+emergency_priority = 1
+record_ptt_calls = true
+
+# 即时消息 (XMPP)
+[communication.im]
+enabled = true
+backend = "ejabberd"         # ejabberd | openfire | mongooseim
+xmpp_port = 5222
+xmpp_bosh_port = 5280
+xmpp_websocket_port = 5281
+xmpp_domain = "carpiot.com"
+file_transfer_enabled = true
+max_file_size_mb = 100
+offline_message_retention_days = 30
+
+# 短信/5G 消息网关
+[communication.sms]
+enabled = true
+backend = "smpp"             # smpp | cmpp | http
+smpp_host = "sms-gateway"
+smpp_port = 2775
+smpp_system_id = "carpiot"
+smpp_password = "sms-password"
+max_throughput_per_sec = 5000
+# 短信模板, 用于自动告警
+[sms.templates]
+alert_template = "【CarpIOT告警】设备{alert.device_name}触发{alert.severity}级别告警：{alert.message}。时间：{alert.timestamp}"
+verification_template = "【CarpIOT】您的验证码是：{code}，有效期{expire_minutes}分钟。"
+
+# 应急调度台
+[communication.dispatch]
+enabled = true
+console_port = 9099
+auto_conference_on_alert = true
+max_concurrent_conferences = 50
+default_emergency_group = "security-team"
+
+# 三基座融合联动引擎
+[communication.fusion_engine]
+enabled = true
+sensor_alert_auto_call = true
+sensor_alert_call_timeout_sec = 30
+sensor_alert_escalation_levels = 3
+video_intrusion_create_ptt_group = true
+video_intrusion_send_snapshot = true
+auto_generate_dispatch_report = true
+fusion_log_path = "logs/fusion_events.log"
+
+# ========== GIS 地理信息服务 ==========
+[gis]
+enabled = true
+# 后端选择: supermap | mapgis | tianditu | mapbox | postgis
+backend = "postgis"
+
+# 超图 SuperMap iServer
+[gis.supermap]
+url = "http://supermap:8090/iserver"
+user = "admin"
+password = "admin"
+workspace = "CarpIOT"
+
+# 中地 MapGIS IGServer
+[gis.mapgis]
+url = "http://mapgis:8089/igserver"
+token = "your-mapgis-token"
+
+# 天地图 API (在线)
+[gis.tianditu]
+api_key = "your-tianditu-api-key"
+base_url = "https://api.tianditu.gov.cn"
+
+# Mapbox (私有化部署)
+[gis.mapbox]
+tile_url = "http://mapbox-tiles:8080/{z}/{x}/{y}.pbf"
+style_url = "http://mapbox-styles:8080/styles/carpiot/style.json"
+
+# ========== 流计算 ==========
+[streaming]
+engine = "risingwave"
+default_parallelism = 4
+
+# ========== 安全配置 ==========
+[security]
+jwt_secret = "your-secret-key-change-me-in-production"
+refresh_secret = "your-refresh-secret-change-me-in-production"
+token_duration = 86400
+refresh_duration = 604800
+password_hash_algorithm = "argon2"
+rate_limit_per_second = 1000
+rate_limit_burst = 2000
+tls_enabled = true
+tls_cert_path = "certs/server.crt"
+tls_key_path = "certs/server.key"
+
+# ========== 告警配置 ==========
+[alerts]
+enabled = true
+severity_threshold = "warning"
+dedup_window_sec = 300
+auto_resolve_timeout = 1800
+
+[alerts.channels]
+email_notification = false
+sms_notification = false
+webhook_notification = false
+wecom_robot_enabled = true
+dingtalk_robot_enabled = true
+
+# ========== 设备管理 ==========
+[device]
+max_devices_per_user = 10000
+heartbeat_timeout = 120
+status_check_interval = 30
+data_retention_days = 90
+default_telemetry_interval = 10
+
+# 信创兼容测试: 检测是否运行在国产系统上
+[compatibility]
+# 自动检测 OS: kylin | uos | openeuler | centos | debian
+auto_detect_os = true
+# 信创模式: 开启后将启用国产数据库/GIS/中间件适配路径
+xinchuang_mode = false
+
+# ========== 日志配置 ==========
+[logging]
+level = "info"
+format = "json"
+file = "logs/carp_iot_platform.log"
+rotation = "daily"
+max_size = 104857600
+max_files = 30
+tracing_enabled = true
+otel_endpoint = "http://otel-collector:4317"
+
+# ========== 监控配置 ==========
+[monitoring]
+enabled = true
+metrics_prefix = "carp_iot_"
+metrics_port = 9100
+collect_interval = 10
+pprof_enabled = true
+pprof_port = 6060
+
+# ========== 网络性能 ==========
+[network]
+max_request_size = 10485760
+max_response_size = 104857600
+http2_keepalive_interval = 30
+http2_keepalive_timeout = 10
+tcp_fastopen = true
+reuse_port = true
+
+# ========== 数据采集 ==========
+[data_ingestion]
+batch_size = 1000
+flush_interval_ms = 100
+processing_threads = 8
+queue_size = 100000
+max_pending_bytes = 1073741824
